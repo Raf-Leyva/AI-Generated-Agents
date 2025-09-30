@@ -1,0 +1,30 @@
+schema: workflow/2022.04
+name: Gmail Email Monitoring and Summary System
+triggers:
+- id: ti_7qT7VBY
+steps:
+- namespace: fetch_unread_emails
+  runtime: nodejs20.x
+  uses: "./fetch_unread_emails/actions/find-email/find-email.mjs"
+  props:
+    q: is:unread
+    withTextPayload: true
+    metadataOnly: false
+    includeSpamTrash:
+    maxResults: 20
+- namespace: classify_emails
+  runtime: nodejs20.x
+  uses: "./classify_emails/entry.js"
+- namespace: generate_summary
+  runtime: nodejs20.x
+  uses: "./generate_summary/entry.js"
+- namespace: check_urgent_emails
+  runtime: nodejs20.x
+  uses: "./check_urgent_emails/entry.js"
+- namespace: make_urgent_phone_call
+  runtime: nodejs20.x
+  uses: "./make_urgent_phone_call/actions/make-phone-call/make-phone-call.mjs"
+- namespace: send_telegram_summary
+  runtime: nodejs20.x
+  uses: "./send_telegram_summary/actions/send-text-message-or-reply/send-text-message-or-reply.mjs"
+
