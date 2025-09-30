@@ -1,0 +1,65 @@
+schema: workflow/2022.04
+name: SWE-bench Model Monitor and LinkedIn Poster
+settings:
+  error_notification: true
+  lambda_memory: 512
+  lambda_timeout: 750
+triggers:
+- id: ti_elT0jyz
+steps:
+- namespace: scrape_swebench_data
+  runtime: nodejs20.x
+  uses: "./scrape_swebench_data/entry.js"
+- namespace: detect_new_models
+  runtime: nodejs20.x
+  uses: "./detect_new_models/entry.js"
+  props:
+    data_store:
+      storeId: ds_YNudxJ6
+    currentModelData: "{{ steps.scrape_swebench_data.$return_value }}"
+- namespace: analyze_new_models
+  runtime: nodejs20.x
+  uses: "./analyze_new_models/entry.js"
+  props:
+    app:
+    modelId: gpt-4.1
+    userMessage: |-
+      Analyze these new SWE-bench models and create a LinkedIn post summary:
+
+      New Models Found: {{ steps.detect_new_models.$return_value.newModelCount }}
+      Total Models: {{ steps.detect_new_models.$return_value.totalCurrentModels }}
+
+      New Model Details:
+      {{ JSON.stringify(steps.detect_new_models.$return_value.newModels, null, 2) }}
+
+      Please create an engaging LinkedIn post that:
+      1. Announces the new model(s) on SWE-bench Lite
+      2. Highlights key performance metrics and differences
+      3. Mentions the organization(s) behind the model(s)
+      4. Includes relevant hashtags like #AI #MachineLearning #SWEbench
+      5. Ends with a link to https://www.swebench.com/#lite
+
+      Keep it professional but engaging, suitable for a LinkedIn audience interested in AI developments.
+    systemInstructions: You are an AI research analyst specializing in software engineering
+      benchmarks. Your task is to analyze new models on the SWE-bench Lite leaderboard
+      and create engaging, informative LinkedIn posts that highlight key developments
+      in AI for software engineering. Focus on technical accuracy while making the
+      content accessible to a professional audience.
+    temperature: '1'
+    topP: '1'
+    frequencyPenalty: '0'
+    presencePenalty: '0'
+    responseFormat: text
+- namespace: post_to_linkedin
+  runtime: nodejs20.x
+  uses: "./post_to_linkedin/actions/create-text-post-user/create-text-post-user.mjs"
+  props:
+    linkedin:
+      authProvisionId: apn_YDhle0Z
+    visibility:
+      __lv:
+        label: Public
+        value: PUBLIC
+    text: "{{ steps.analyze_new_models.$return_value.message }}"
+    article: https://www.swebench.com/#lite
+
